@@ -170,22 +170,37 @@ if uploaded_file is not None:
         st.success(f"Arquivo lido com sucesso! Encontradas {len(df)} linhas e {len(columns)} colunas.")
         
         # Detecção automática de colunas recomendadas
-        def auto_detect(keywords, default_idx=0):
+        def auto_detect(keywords):
             for i, col in enumerate(columns):
-                col_lower = col.lower()
-                if any(kw in col_lower for kw in keywords):
+                col_lower = str(col).strip().lower()
+                if any(kw == col_lower or kw in col_lower for kw in keywords):
                     return i
-            return default_idx
+            return None
 
-        url_idx = auto_detect(['url', 'link', 'endereço', 'endereco'])
-        title_idx = auto_detect(['matéria', 'materia', 'título', 'titulo', 'title'])
-        outlet_idx = auto_detect(['veículo', 'veiculo', 'outlet', 'fonte'])
+        # Lista expandida de variações comuns no mercado de clipping e comunicação
+        url_keywords = [
+            'url', 'link', 'endereço', 'endereco', 'site', 'website', 'clipping_url', 
+            'clipping', 'href', 'link da matéria', 'link da materia', 'url da materia', 
+            'url da matéria', 'link original', 'url original', 'web', 'mídia_url', 'midia_url'
+        ]
+        title_keywords = [
+            'matéria', 'materia', 'título', 'titulo', 'title', 'headline', 'nome', 
+            'assunto', 'manchete', 'post', 'artigo', 'texto', 'título da matéria', 'titulo da materia'
+        ]
+        outlet_keywords = [
+            'veículo', 'veiculo', 'outlet', 'fonte', 'veic', 'midia', 'mídia', 'portal', 
+            'jornal', 'tv', 'emissor', 'emissora', 'blog', 'veículo de comunicação', 'veiculo de comunicacao'
+        ]
+
+        url_idx = auto_detect(url_keywords)
+        title_idx = auto_detect(title_keywords)
+        outlet_idx = auto_detect(outlet_keywords)
 
         # Seções de configurações
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            url_col = st.selectbox("Coluna de URLs (Principal)", options=columns, index=url_idx)
+            url_col = st.selectbox("Coluna de URLs (Principal)", options=columns, index=url_idx if url_idx is not None else 0)
         with col2:
             title_col = st.selectbox("Coluna de Matéria/Título (Opcional)", options=["Nenhuma"] + columns, index=title_idx + 1 if title_idx is not None else 0)
         with col3:
@@ -206,7 +221,7 @@ if uploaded_file is not None:
                 m2.metric("Único (Preservado)", len(unique_df))
                 m3.metric("Duplicados (Removidos)", len(dup_df))
                 
-                # Prévia do resultado
+                # Prêvia do resultado
                 st.markdown("### 👀 Prévia do Resultado (Primeiras 10 linhas únicas)")
                 st.dataframe(unique_df.head(10), use_container_width=True)
                 
@@ -225,4 +240,3 @@ if uploaded_file is not None:
         st.error(f"Ocorreu um erro ao processar o arquivo: {str(e)}")
 else:
     st.info("Aguardando o upload de sua planilha para começar...")
-
